@@ -52,16 +52,36 @@
 - **Every way money comes in must land in the right bucket.** If there is a
   "split" payment, ask the amount per method. A deposit/down payment is real
   money in the drawer. Credit/finance amounts are not cash.
+- **"Back the same ways" means every way it came in.** A refund split by
+  method must be split over every payment on the record, the balance
+  collected later included, not only the first payment at the counter.
 - **Store payments as dated entries (a ledger), never as one editable number.**
   Editing a ₹120 deposit to ₹20 is a −₹100 refund on today's date, not ₹100
   vanishing. Reports read the ledger by date.
 - **Stored balances must agree with their history.** If you keep a running
   balance (wallet, stock count), also keep the moves, and check they add up.
+- **An edit never writes a running balance.** A form save (name, price,
+  address) must leave a stock count or wallet balance out of what it writes,
+  even "the value it already had": the phone's copy may be behind the server
+  (offline, or another till moved it a second ago), and writing it back
+  undoes those moves. Only the move function changes the balance.
 - **Every total shown in two places must be computed by the same function**
   (the record, the printed bill/PDF, the report, the dashboard tile, the export).
   If they can disagree, they will.
+- **"Owed to us" counts every place a customer can owe.** When credit can be
+  left on more than one kind of record (a bill, a repair handed back part
+  paid), every page that says what customers owe adds them all with the same
+  function; one page counting bills only says a smaller figure than Home.
 - **A printed bill/invoice must add up line by line** (charge − deposit = balance,
   or "change given back").
+- **What a job used goes on the thing it was used on.** A repair job on the
+  shop's own stock (parts from the shelf, material, outside labour) is part
+  of that item's cost and margin. Carry it over by itself, once, linked to
+  the job, and do not list it again as an unrecorded cost.
+- **A discount on the whole bill belongs to its lines.** Wherever one line's
+  price is used on its own (the price a stock item is marked sold at, its
+  profit), take off the line's share of the whole-bill discount, by size.
+  Otherwise the profit counts money the customer never paid.
 
 ## 2. Quantities and counts
 
@@ -75,6 +95,11 @@
   don't offer it again, and refuse it at save.
 - **Undo exactly what was done.** Cancelling must return exactly what the sale
   took — never more.
+- **A "once per order" guard must be once per item, not per line.** If a stock
+  move is skipped when the same order already moved that item (to stop a retry
+  taking it twice), sum every line of the item first and move it once: the
+  same product scanned twice is two lines, and the second line was skipped as
+  a "repeat".
 
 ## 3. Dates and times
 
@@ -85,6 +110,10 @@
 - Money is reported on the day it actually moved, not on a date field the user
   can edit later.
 - Show and compare dates in the user's local time.
+- "Not on a day still to come" means **before the start of tomorrow**, not
+  "before 23:59": the latter refuses everything done in the last minute of
+  the day. Compare with `DateTime(y, m, d + 1)` (exclusive), never a
+  23:59 time. A test that runs near midnight is how this shows up.
 
 ## 4. Identifiers (phone, email, IMEI/serial, codes)
 
@@ -149,6 +178,13 @@
   the scroll.** A swipe that starts on the pad draws on it. Open the pad on
   purpose (a "Draw" button or a dialog), and refuse a result that cannot be
   real: an unlock pattern has at least 4 dots, a signature is more than a tap.
+- **A form opened for a different person keeps its own draft.** When a
+  form is opened from another record with a person already in it (buying a
+  repair customer's phone), give it its own draft key (per source record).
+  Sharing the form's one "new" draft either loads another person's
+  half-typed purchase, signature and ID photos into it, or overwrites that
+  half-typed purchase. Test both: nothing of the other draft comes in, and
+  the other draft is still there afterwards.
 - **A tick that claims a check was done needs its proof.** "ID checked",
   "customer agreed", "tested OK": if the record keeps proof (a photo, a
   signature), ticking without it must not pass. On tap, don't just fail at
@@ -181,9 +217,21 @@
 
 For every action, ask **"what is the reverse, and does it put everything back?"**
 
+- **Never ask again what a linked record already knows.** When one record
+  comes back from another (a shop phone back from its repair job), the
+  closing form starts with what that record says (the job's faults, its
+  cost), shown and changeable, not blank.
 - **Cancel / refund:** ask how the money went back (method, or store credit),
   record it on its own date, give back any store credit/wallet that was used,
   return stock exactly. Never delete payments so history changes.
+- **Check everything before anything moves.** A step that can still be
+  refused (a refund too big, a missing reason) is checked first; stock or
+  money moved before a refusal stays moved while the record says it did not
+  happen.
+- **Two writes that must agree go in one place, and the first is undone if
+  the second fails.** Taking a part off the shelf and putting it on a job are
+  one step to the person; a page that closes between them, or a second write
+  that fails, must not leave the count short with nothing to say why.
 - **Reopen:** clear what belonged to the closed state (e.g. "won with order X").
 - **Close without completing** (returned unrepaired, abandoned order): ask what
   happens to any deposit (refunded or kept as a fee).
@@ -203,6 +251,9 @@ For every action, ask **"what is the reverse, and does it put everything back?"*
 
 ## 7. Lists, reports and dashboards
 
+- **Hidden is off the lists, not off the books.** A report that totals what
+  is owed (wallet credit, dues) must read hidden records too; only the
+  pickers and lists leave them out.
 - Captions must say exactly what the number counts ("Completed bills, paid or
   still owed" — not "settled bills" if unpaid ones are included).
 - Counts next to amounts must count the same things.
@@ -329,6 +380,10 @@ For every action, ask **"what is the reverse, and does it put everything back?"*
   ("missing" ≠ "empty").
 - Never trust the client: re-check limits and rules on the server/store.
 - Keep secrets (keystores, API keys) out of public repositories.
+- **A live window ("the last 90 days") must still hold everything owed.**
+  Listen also for every record with a balance, of any age, and store that
+  balance on the record so it can be asked for; give records written before
+  the field existed their value while they are still in the window.
 
 ## 11. Background work, widgets and notifications
 
@@ -463,8 +518,111 @@ For every action, ask **"what is the reverse, and does it put everything back?"*
   stock builds one message per supplier with the quantity to order.
   WhatsApp cannot send by itself: the link opens the chat with the message
   written and the person taps Send. Say that, do not promise "sent".
+- **A new look keeps the old rules.** Moving photos into a big swipeable
+  panel at the top of a page made every photo download as the page opened,
+  against the app's rule that a photo waits for a tap (mobile data, storage
+  quota). When a redesign shows the same data in a new place, find the rules
+  the old place followed (loading, privacy, who may see costs) and carry them
+  over; test them on the new widget.
+- **Nothing is laid over a card's corner.** A close or fold-back arrow drawn
+  on top of an open card covered the card's own button there (the lock's
+  Show). Put the control in a line above or below the card, never over it.
 - **A new fixed message needs Tamil and Hindi in the same change**
   (`rule_messages.dart`); the guard test names the missing one.
+
+## 16. Money in and out, flows with several doors, and what platforms hide
+
+- **One list of money, every page reads it.** Reports had a how-paid split, a
+  money-out card and a PDF, each adding up its own way, and they disagreed
+  (the PDF's "after expenses" ignored phone purchases). Build one list of
+  entries (what, how, which day, plus or minus) from every
+  place a payment is recorded; derive the split, the totals and the exports
+  from it, and guard with a test that in minus out is the net, the per-method
+  rows add to the net, the per-day rows add to the net, and the old split
+  equals the bill and repair entries.
+- **A money field with no payment behind it is listed, never added.** A
+  repair's raw-material and outside-labour cost has no date or method, so it
+  cannot be money out without double counting an expense. Show it in its own
+  "no payment record" block with the sentence saying why, so the field is
+  visible and the totals stay true. Once part of such a cost does get
+  payments of its own (paid to the outside person from the job), list only
+  the part still without one: the rest is already in money out.
+- **A job that ends without the work clears what it was going to charge.**
+  "Returned unrepaired" (cancelled, not done) must set the charge to what was
+  really kept (a fee) or to nothing; a price typed earlier, while the job was
+  open, otherwise stays and is counted as revenue.
+- **Say what is held and what is owed.** An advance on a repair in the shop,
+  wallet credit, a finance company's share and what is owed to sellers and
+  suppliers are positions, not flows. Each gets a row; none is added to money
+  in or out.
+- **A flow reachable from several places is one function.** A supplier
+  purchase can start from Suppliers or from receiving stock: both open the
+  same form and the same draft, never a second copy of the fields.
+- **Default "who" to the signed-in person**, changeable, on every form that
+  records a person (technician, taken by).
+- **A drafted value is applied in the order it was typed.** A discount typed
+  and then a group picked must not wipe the typed one (bill discount vs
+  family/friends/regular discount).
+- **A new admin-only collection needs three rules edits.** Its own `match`
+  block, and its name in every catch-all exclusion list; otherwise staff can
+  read it through the catch-all. Add rules tests for admin read/write and
+  staff refusal.
+- **`context.watch` belongs in `build`** (Flutter). Store the value (who may
+  see costs, say) in a field there; read the field in async handlers, never
+  watch inside them.
+- **`Material` takes `shape` or `borderRadius`, not both.**
+- **R8 strips what plugins read by reflection.** `flutter_local_notifications`
+  schedules through Gson; without keep rules in `proguard-rules.pro` the
+  release build silently drops alarms while debug works. Keep rules for the
+  plugin package and Gson's `TypeToken`.
+- **"Seen" sets: the first look must not swallow the first item.** A set
+  filled before anything was announced hid the first notification. Test the
+  first assignment, not only later ones.
+- **Sign-in by a provider needs its console set up.** Google sign-in needs
+  the provider enabled in Firebase, the app's SHA-1 and SHA-256 added, and a
+  fresh `google-services.json`. Say plainly that it cannot be proven without
+  a device.
+- **A sheet with three or more actions stacks them.** Use rows (`InkWell`) for
+  the extras, not more buttons; a test can count the buttons on each sheet.
+
+## 17. Push from the server (Cloud Functions + FCM)
+
+- **firebase-admin 13+ has no `admin.firestore()` / `admin.messaging()`.** Import
+  `firebase-admin/app`, `/firestore`, `/messaging` and call `getFirestore()`,
+  `getMessaging()`. Check the installed major version before copying old
+  samples.
+- **Triggers run at least once, so a push can arrive twice.** Claim a key per
+  event (`create()` a log document; skip on ALREADY_EXISTS) before sending.
+- **A server-only collection needs three things:** its own rule (`allow
+  write: if false`), a place in every catch-all exclusion list, and a rules
+  test that staff and other shops are refused. Without them the catch-all
+  quietly lets members write it.
+- **Local news and server push must not both speak.** The phone goes quiet only
+  when the server has *proved* it works (it stamps a time after a successful
+  send, the phone reads it), never because "push is installed". If the
+  functions are not deployed, the phone keeps telling people itself.
+- **The Android channel must exist on the phone before the server names it.**
+  Create it at start-up; a missing channel makes some phones drop the push.
+- **A trigger's region must match the database.** Say so in the guide and give
+  one place to change it.
+- **Delete dead tokens when FCM says so** (`registration-token-not-registered`,
+  `invalid-registration-token`), and let a phone that changes hands re-register
+  under the new person.
+- **Check that phones are actually filed before blaming anything else.**
+  Count the registrations the server reads (e.g. `pushTokens`). Zero means
+  the server never had anyone to send to, whatever the code looks like. A
+  sender that skips silently when it has nobody must still log why, or
+  "nothing sent" looks the same as "sent".
+- **Ask for the push ID directly; never wait only for an event.** An app that
+  files its ID only when an "ID issued" event fires files nothing if the
+  event came before it listened, or never comes (a mode not switched on).
+  Ask for the current ID at sign-in, then follow changes. Use the ID kind
+  that is proven to deliver on the target platform today, and check the
+  library's open issues before moving to a newer one.
+- **Never claim push works until a real phone received one.** The emulator and
+  unit tests prove the logic, not delivery, battery limits or the console.
+- **A guided tour card must be placed from its measured height.** A fixed
+  "240 px" guess pushed Next off the bottom of the screen on a tall page.
 
 ## Done checklist — run this before saying a feature is finished
 
@@ -604,6 +762,21 @@ For **every bug** you fixed:
 | A seller payment saved from a stale screen overwrote another phone's payment | §13.19 add to the live record in a transaction |
 | Failed pay or attendance reads showed "No pay set yet" / "Nothing waiting" | §13.20 a failed read is said, with Try again |
 | Two tills completing one bill could take its stock off twice | §13.21 once per bill is enforced where the data is |
+| A product scanned twice onto one bill came off the shelf once: the second line's move looked like a retry of the first | §2 add the lines of one item up, move it once |
+| A phone on a bill with ₹309 off the whole bill was recorded as sold at its full line price, so its profit counted the discount | §1 share a whole-bill discount over the lines |
+| A repair charged ₹1,500 and then returned unrepaired still counted ₹1,500 as service revenue | §16 a job ended without the work keeps only what was really charged |
+| Reports' "Customers owe you" counted unpaid bills only, Home counted bills and repair balances, so the two disagreed | §1 one function for what customers owe, every page |
+| Outside labour paid from the job (in Money out) was still listed in full as "no payment record", inviting it to be added again as an expense | §16 list only the part with no payment |
+| Editing a product's price wrote back the phone's copy of its stock count, so units sold meanwhile on another phone came back on the shelf | §1 an edit never writes a running balance |
+| Saving a customer's new address wrote back the phone's copy of their wallet balance, undoing points or wallet spending from another phone | §1 an edit never writes a running balance |
+| A bill paid ₹3,000 cash + ₹2,000 UPI, then ₹5,000 cash later, refunded "the same ways" showed ₹6,000 cash and ₹4,000 UPI going back | §1 split a refund over every payment |
+| Cancelling a bill with a refund bigger than was paid was refused, but the phone had already gone back on the shelf: sold on the bill and for sale at once | §6 check before anything moves |
+| A part taken from stock for a repair came off the shelf, then saving it on the job failed (or the page closed): one battery short, on no job | §6 undo the first write when the second fails |
+| "What sold" in Reports showed a ₹10,000 phone on a bill with ₹1,050 off the whole bill as ₹10,000 earned; the rows added up to more than the bills | §1 a whole-bill discount comes off every line's share |
+| A customer hidden with ₹500 on their wallet dropped out of "Wallet credit owed to customers", though they could still spend it | §7 hidden is off the lists, not off the books |
+| The final bill for a phone returned unrepaired, advance refunded, printed the ₹1,500 estimate as "Service charge" and "FULLY PAID", and "Service completed successfully" | §12 the bill reads the charge Reports counts |
+| A repair handed back with ₹500 still owed dropped out of Home's dues and "Customers owe you" 90 days after it was last touched, because the live list kept open jobs and recent ones only | §10 a live window must keep everything still owed |
+| The shop's own phone repaired as a job: the ₹1,400 display from stock and the outside labour on the job never reached the phone's cost, because "Repair done" asked for the cost in an empty box | §1 what a job used goes on the thing it was used on |
 | Any staff member could delete bills, customers and repairs through the database | §13.22 rules enforce what the app never does |
 | The same complaint ("too many buttons", "no address", "no add option", "money only on the print") came back on page after page | §14 fix the class with one shared widget and a guard that scans every screen |
 | A new brand or issue could be added twice as "battery drain" and "battery draining" | §14 check a typed new value against the list and ask |
@@ -611,3 +784,15 @@ For **every bug** you fixed:
 | Every button went grey while working and said nothing; a photo jumped from 0 to done | §15 one BusyButton with a spinner and a sentence; show the real stages |
 | Home was blank in the real build while every test passed | §15 screenshot the web build at 360 and 412 after a layout change |
 | An IMEI ran into its label; icon-only rows showed a person icon on a product name; cards touched | §15 one fact layout, codes never wrap, one gap set by the page |
+| Reports disagreed with themselves: the PDF's "after expenses" left out phone purchases | §16 one list of money entries; every figure and export reads it, with a test that they add up |
+| A repair's raw-material cost had no payment record, so it could not honestly be money out | §16 list it apart with the reason; never add it to money out |
+| Release build dropped repair alarms while debug worked | §16 R8 keep rules for flutter_local_notifications and Gson |
+| A new admin-only collection was readable by staff through the catch-all rule | §16 add it to every catch-all exclusion list and test staff refusal |
+| Every event could be announced twice (phone and server) or not at all | §17 the phone goes quiet only when the server has proved it sends |
+| No phone in any shop was ever filed for push: the app waited for an Installation ID event that never fired (FID mode was off; on Android, sends to an FID came back "not registered" anyway). ~1,900 server runs, 0 sent, no error | §17 ask for the token directly; count the filed phones first |
+| A stock phone back from its repair job asked "what was done" again, with nothing picked, though the job held its faults | §6 start the closing form from the linked record |
+| Buying a repair customer's phone: with one shared draft, another seller's signature and ID would have come with it | §5 a form opened for a different person keeps its own draft |
+| A tour step could not be finished: its Next button was below the screen | §17 place overlays by measured height, test that the button is on screen |
+| A redesigned page downloaded every photo on opening, though photos wait for a tap everywhere else | §15 a new look keeps the old rules |
+| A fold-back arrow drawn over an open card covered the card's Show button | §15 nothing laid over a card's corner |
+| A repair taken in at 23:59 could not be saved: "came in on a day still to come" was checked against 23:59:00 | §3 the day ends at the start of tomorrow |
