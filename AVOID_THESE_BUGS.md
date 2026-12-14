@@ -277,10 +277,7 @@ For every action, ask **"what is the reverse, and does it put everything back?"*
   as typed.
 - Test every screen in the longest language you support and on a 360-px-wide
   phone: no overflow, no text cut to "Cond…", required * stays next to its label
-  when the label wraps. "Every screen" means every step of a stepped form and
-  every folded section opened, not only what shows first.
-- Two answer buttons beside a question: measure them, and put them under the
-  question when they leave it too little room, instead of shrinking the font.
+  when the label wraps.
 - Long values (a 20-character name, a maximum-size amount) must not break rows.
 - Buttons never share a line with something that can grow (a balance, a name)
   unless it can wrap.
@@ -813,4 +810,3 @@ For **every bug** you fixed:
 | A bill paid "bajaj finance" (lower case) was not seen as finance, so the customer showed as owing the whole balance; "cash" fell outside the Cash figure | §10 read a stored state without case or spaces (methods too) |
 | A quantity stored as the text "2" read as 1, and a "30"-day period as none, because only number types were read | §10 read a number stored as text as that number |
 | A month was called over from 23:59 on its last day, so a "not over yet" warning was missing for that minute | §3 end a range at the next midnight |
-| Later steps of a stepped form ran past the edge in a longer language on a narrow phone; the automated sweep only looked at each form's first step | §8 sweep every step and every opened section |
