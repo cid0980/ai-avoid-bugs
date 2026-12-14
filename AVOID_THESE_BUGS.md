@@ -109,7 +109,10 @@
 - Follow-up/reminder dates: **not in the past**, and not on a closed/settled record.
 - Money is reported on the day it actually moved, not on a date field the user
   can edit later.
-- Show and compare dates in the user's local time.
+- Show and compare dates in the user's local time. A date read from text
+  with a zone ("…Z") is turned to local time first, or its day and hour are
+  UTC's and an early-morning record lands on the day before. Tests compare
+  the moment, not `==` (which also compares the UTC flag).
 - "Not on a day still to come" means **before the start of tomorrow**, not
   "before 23:59": the latter refuses everything done in the last minute of
   the day. Compare with `DateTime(y, m, d + 1)` (exclusive), never a
@@ -813,4 +816,5 @@ For **every bug** you fixed:
 | A bill paid "bajaj finance" (lower case) was not seen as finance, so the customer showed as owing the whole balance; "cash" fell outside the Cash figure | §10 read a stored state without case or spaces (methods too) |
 | A quantity stored as the text "2" read as 1, and a "30"-day period as none, because only number types were read | §10 read a number stored as text as that number |
 | A month was called over from 23:59 on its last day, so a "not over yet" warning was missing for that minute | §3 end a range at the next midnight |
+| A date stored as UTC text ("…Z") was read as UTC, so a record from 2 a.m. local time counted on the day before | §3 turn dates read from text to local time |
 | Later steps of a stepped form ran past the edge in a longer language on a narrow phone; the automated sweep only looked at each form's first step | §8 sweep every step and every opened section |
